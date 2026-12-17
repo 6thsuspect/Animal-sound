@@ -1,22 +1,48 @@
+
 Option Explicit
 
 Dim shell, fso
 Dim projectPath, repoURL, branchName
 Dim commitMessage, gitName, gitEmail
-Dim result, command
+Dim result, command, hasChanges
 
 Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
-' ====================================
-' 1. PROJECT FOLDER
-' ====================================
+' ==========================================
+' DEFAULT GITHUB CONFIGURATION
+' ==========================================
+
+gitName = "Arvind Singh Rawat"
+gitEmail = "arvindrawat400@gmail.com"
+branchName = "main"
+
+' ==========================================
+' 1. CHECK GIT INSTALLATION
+' ==========================================
+
+result = shell.Run("cmd.exe /c git --version", 0, True)
+
+If result <> 0 Then
+    MsgBox "Git is not installed or not available in PATH." & vbCrLf & _
+           "Install Git for Windows first.", _
+           vbCritical, "GitHub Auto Push"
+    WScript.Quit
+End If
+
+' ==========================================
+' 2. PROJECT FOLDER INPUT
+' ==========================================
+
 projectPath = InputBox( _
-    "Paste your project folder path:", _
+    "Paste your local project folder path:" & vbCrLf & vbCrLf & _
+    "Example: D:\Projects\Animal-sound", _
     "GitHub Auto Push - Project Folder", _
     shell.CurrentDirectory)
 
-If Trim(projectPath) = "" Then WScript.Quit
+projectPath = Trim(projectPath)
+
+If projectPath = "" Then WScript.Quit
 
 If Not fso.FolderExists(projectPath) Then
     MsgBox "Project folder does not exist!", vbCritical
@@ -25,177 +51,240 @@ End If
 
 shell.CurrentDirectory = projectPath
 
-' ====================================
-' 2. GITHUB REPOSITORY URL
-' ====================================
+' ==========================================
+' 3. GITHUB REPOSITORY URL INPUT
+' ==========================================
+
 repoURL = InputBox( _
-    "Paste your GitHub repository URL:" & vbCrLf & _
-    "Example: https://github.com/username/project.git", _
+    "Paste your GitHub repository URL:" & vbCrLf & vbCrLf & _
+    "Example:" & vbCrLf & _
+    "https://github.com/6thsuspect/Animal-sound.git", _
     "GitHub Repository URL")
 
-If Trim(repoURL) = "" Then WScript.Quit
+repoURL = Trim(repoURL)
+
+If repoURL = "" Then WScript.Quit
 
 If InStr(1, repoURL, "github.com/", vbTextCompare) = 0 _
-Or InStr(repoURL, """") > 0 Or InStr(repoURL, " ") > 0 Then
+Or InStr(repoURL, """") > 0 _
+Or InStr(repoURL, " ") > 0 Then
+
     MsgBox "Invalid GitHub repository URL!", vbCritical
     WScript.Quit
+
 End If
 
-' ====================================
-' 3. BRANCH NAME
-' ====================================
+' ==========================================
+' 4. BRANCH NAME INPUT
+' ==========================================
+
 branchName = InputBox( _
-    "Enter the target branch name:", _
-    "GitHub Branch", "main")
+    "Enter GitHub branch name:", _
+    "Branch Name", "main")
 
-If Trim(branchName) = "" Then WScript.Quit
+branchName = Trim(branchName)
 
-If InStr(branchName, """") > 0 Or _
-   InStr(branchName, " ") > 0 Then
+If branchName = "" Then WScript.Quit
+
+If InStr(branchName, """") > 0 _
+Or InStr(branchName, " ") > 0 Then
+
     MsgBox "Invalid branch name!", vbCritical
     WScript.Quit
+
 End If
 
-' ====================================
-' 4. COMMIT MESSAGE
-' ====================================
-commitMessage = InputBox( _
-    "Enter your commit message:", _
-    "Commit Message", "Updated project")
+' ==========================================
+' 5. COMMIT MESSAGE INPUT
+' ==========================================
 
-If Trim(commitMessage) = "" Then WScript.Quit
+commitMessage = InputBox( _
+    "Enter commit message:", _
+    "Commit Message", _
+    "Updated project")
+
+commitMessage = Trim(commitMessage)
+
+If commitMessage = "" Then WScript.Quit
 
 If InStr(commitMessage, """") > 0 Then
-    MsgBox "Double quotes are not allowed!", vbCritical
+    MsgBox "Double quotes are not allowed in commit message.", vbCritical
     WScript.Quit
 End If
 
-' ====================================
-' 5. GIT USERNAME
-' ====================================
-gitName = InputBox( _
-    "Enter your Git username / author name:", _
-    "Git Configuration", "Arvind Rawat")
+' ==========================================
+' 6. CONFIRMATION
+' ==========================================
 
-If Trim(gitName) = "" Then WScript.Quit
-
-If InStr(gitName, """") > 0 Then WScript.Quit
-
-' ====================================
-' 6. GIT EMAIL
-' ====================================
-gitEmail = InputBox( _
-    "Enter your Git registered email:", _
-    "Git Configuration")
-
-If Trim(gitEmail) = "" Then WScript.Quit
-
-If InStr(gitEmail, """") > 0 Or _
-   InStr(gitEmail, " ") > 0 Then WScript.Quit
-
-' ====================================
-' 7. CHECK GIT
-' ====================================
-result = shell.Run("cmd /c git --version", 0, True)
-
-If result <> 0 Then
-    MsgBox "Git is not installed!", vbCritical
-    WScript.Quit
-End If
-
-' ====================================
-' 8. CONFIRM INPUTS
-' ====================================
 result = MsgBox( _
-    "Please confirm your inputs:" & vbCrLf & vbCrLf & _
-    "Project: " & projectPath & vbCrLf & _
-    "Repository: " & repoURL & vbCrLf & _
+    "PLEASE CONFIRM YOUR GITHUB DETAILS" & vbCrLf & vbCrLf & _
+    "Project Folder:" & vbCrLf & projectPath & vbCrLf & vbCrLf & _
+    "Repository:" & vbCrLf & repoURL & vbCrLf & vbCrLf & _
     "Branch: " & branchName & vbCrLf & _
-    "Commit: " & commitMessage & vbCrLf & _
-    "Git User: " & gitName & vbCrLf & _
+    "Commit: " & commitMessage & vbCrLf & vbCrLf & _
+    "Git Username: " & gitName & vbCrLf & _
     "Git Email: " & gitEmail & vbCrLf & vbCrLf & _
     "Proceed with GitHub push?", _
     vbYesNo + vbQuestion, "Confirm GitHub Push")
 
 If result <> vbYes Then WScript.Quit
-' ====================================
-' 9. INITIALIZE REPOSITORY FIRST
-' ====================================
+
+' ==========================================
+' 7. INITIALIZE GIT REPOSITORY
+' ==========================================
+
 If Not RunGit("init") Then StopScript
 
-' ====================================
-' 10. CONFIGURE GIT USER
-' ====================================
+' ==========================================
+' 8. CONFIGURE GIT USER
+' ==========================================
+
 If Not RunGit("config user.name """ & gitName & """") Then StopScript
+
 If Not RunGit("config user.email """ & gitEmail & """") Then StopScript
 
-' ====================================
-' 11. ADD PROJECT FILES
-' ====================================
+' ==========================================
+' 9. ADD ALL PROJECT FILES
+' ==========================================
+
 If Not RunGit("add .") Then StopScript
 
-' ====================================
-' 12. COMMIT
-' ====================================
-If Not RunGit("commit -m """ & commitMessage & """") Then
-    MsgBox "Commit failed or no changes to commit." & vbCrLf & _
-           "Check Git output.", vbExclamation
+' ==========================================
+' 10. CHECK FOR CHANGES
+' ==========================================
+
+result = shell.Run("cmd.exe /c git diff --cached --quiet", 0, True)
+
+If result = 1 Then
+
+    ' Changes available - create commit
+
+    If Not RunGit("commit -m """ & commitMessage & """") Then
+        StopScript
+    End If
+
+ElseIf result = 0 Then
+
+    ' No new changes to commit
+
+    MsgBox "No new changes detected." & vbCrLf & _
+           "Continuing with existing commits.", _
+           vbInformation, "GitHub Auto Push"
+
+Else
+
+    MsgBox "Unable to check staged changes.", vbCritical
     WScript.Quit
+
 End If
 
-' ====================================
-' 13. CONFIGURE REMOTE
-' ====================================
-command = "remote get-url origin >nul 2>&1 && " & _
-          "remote set-url origin """ & repoURL & """ || " & _
-          "remote add origin """ & repoURL & """"
+' ==========================================
+' 11. CONFIGURE GITHUB REMOTE
+' ==========================================
 
-If Not RunGit(command) Then StopScript
+' Check whether origin already exists
 
-' ====================================
-' 14. SET BRANCH
-' ====================================
+result = shell.Run( _
+    "cmd.exe /c git remote get-url origin >nul 2>&1", _
+    0, True)
+
+If result = 0 Then
+
+    ' Existing remote - update URL
+
+    If Not RunGit("remote set-url origin """ & repoURL & """") Then
+        StopScript
+    End If
+
+Else
+
+    ' New remote - add URL
+
+    If Not RunGit("remote add origin """ & repoURL & """") Then
+        StopScript
+    End If
+
+End If
+
+' ==========================================
+' 12. SET BRANCH NAME
+' ==========================================
+
 If Not RunGit("branch -M """ & branchName & """") Then StopScript
 
-' ====================================
-' 15. PUSH TO GITHUB
-' ====================================
+' ==========================================
+' 13. PUSH TO GITHUB
+' ==========================================
+
+MsgBox "Uploading project to GitHub..." & vbCrLf & _
+       "Please wait until the push completes.", _
+       vbInformation, "GitHub Upload"
+
 If Not RunGit("push -u origin """ & branchName & """") Then
-    MsgBox "GitHub push failed!" & vbCrLf & _
-           "Check authentication, branch and repository permissions.", _
-           vbCritical
+
+    MsgBox "GITHUB PUSH FAILED!" & vbCrLf & vbCrLf & _
+           "Possible reasons:" & vbCrLf & _
+           "1. Authentication failure." & vbCrLf & _
+           "2. Repository URL incorrect." & vbCrLf & _
+           "3. Remote branch has unrelated commits." & vbCrLf & _
+           "4. Internet connection issue." & vbCrLf & _
+           "5. Insufficient repository permissions.", _
+           vbCritical, "GitHub Push Failed"
+
     WScript.Quit
+
 End If
+
+' ==========================================
+' 14. SUCCESS MESSAGE
+' ==========================================
 
 MsgBox "PROJECT SUCCESSFULLY PUSHED TO GITHUB!" & vbCrLf & vbCrLf & _
        "Repository: " & repoURL & vbCrLf & _
-       "Branch: " & branchName, _
-       vbInformation, "GitHub Auto Push"
+       "Branch: " & branchName & vbCrLf & _
+       "Git User: " & gitName & vbCrLf & vbCrLf & _
+       "Your project is now updated on GitHub.", _
+       vbInformation, "GitHub Auto Push - Success"
 
 WScript.Quit
 
-' ====================================
-' GIT COMMAND FUNCTION
-' ====================================
+' ==========================================
+' GIT COMMAND EXECUTION FUNCTION
+' ==========================================
+
 Function RunGit(arguments)
 
-    Dim exitCode, cmd
+    Dim cmd, exitCode
 
     cmd = "cmd.exe /c git " & arguments
+
+    ' Show command output in terminal
+
     exitCode = shell.Run(cmd, 1, True)
 
     If exitCode = 0 Then
+
         RunGit = True
+
     Else
-        MsgBox "Git command failed:" & vbCrLf & _
-               arguments & vbCrLf & _
-               "Exit code: " & exitCode, _
+
+        MsgBox "Git command failed:" & vbCrLf & vbCrLf & _
+               "git " & arguments & vbCrLf & vbCrLf & _
+               "Exit Code: " & exitCode, _
                vbCritical, "Git Error"
+
         RunGit = False
+
     End If
 
 End Function
 
+' ==========================================
+' STOP SCRIPT
+' ==========================================
+
 Sub StopScript()
+
     WScript.Quit
+
 End Sub
