@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { App as NativeApp } from "@capacitor/app";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { AnimalArt } from "./art/AnimalArt";
 import { ANIMALS } from "./data/animals";
 import { AnimalGrid, ParentButton, ParentPanel, Sheet } from "./components/Overlays";
@@ -23,8 +25,10 @@ function Player() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const autoRef = useRef(false);
+  const panelRef = useRef<null | "grid" | "parent">(panel);
   const swipe = useRef<{ x: number; t: number } | null>(null);
   autoRef.current = auto;
+  panelRef.current = panel;
 
   const stop = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -113,6 +117,37 @@ function Player() {
       stop();
     };
   }, [go, idx, playAt, stop]);
+
+  // Android's system Back button first dismisses an open panel, then exits the app.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let active = true;
+    let backButtonListener: PluginListenerHandle | undefined;
+    void NativeApp.addListener("backButton", () => {
+      if (panelRef.current) {
+        setPanel(null);
+        return;
+      }
+      setAuto(false);
+      autoRef.current = false;
+      stop();
+      void NativeApp.exitApp();
+    })
+      .then((listener) => {
+        if (!active) {
+          void listener.remove();
+          return;
+        }
+        backButtonListener = listener;
+      })
+      .catch((error: unknown) => console.warn("Could not register Android Back handling.", error));
+
+    return () => {
+      active = false;
+      void backButtonListener?.remove();
+    };
+  }, [stop]);
 
   const animal = ANIMALS[idx];
 
