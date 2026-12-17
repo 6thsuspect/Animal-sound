@@ -1,10 +1,9 @@
-
 Option Explicit
 
 Dim shell, fso
 Dim projectPath, repoURL, branchName
 Dim commitMessage, gitName, gitEmail
-Dim result, command, hasChanges
+Dim result, headExists, diffCode, tempFile, msgFile, remoteExists
 
 Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
@@ -15,15 +14,12 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 
 gitName = "Arvind Singh Rawat"
 gitEmail = "arvindrawat400@gmail.com"
-branchName = "main"
 
 ' ==========================================
 ' 1. CHECK GIT INSTALLATION
 ' ==========================================
 
-result = shell.Run("cmd.exe /c git --version", 0, True)
-
-If result <> 0 Then
+If RunGitQuiet("--version") <> 0 Then
     MsgBox "Git is not installed or not available in PATH." & vbCrLf & _
            "Install Git for Windows first.", _
            vbCritical, "GitHub Auto Push"
@@ -113,6 +109,46 @@ If InStr(commitMessage, """") > 0 Then
 End If
 
 ' ==========================================
+' 5A. GIT USERNAME INPUT
+' ==========================================
+
+gitName = InputBox( _
+    "Enter Git username:", _
+    "Git Username", _
+    gitName)
+
+gitName = Trim(gitName)
+
+If gitName = "" Then WScript.Quit
+
+If InStr(gitName, """") > 0 Then
+    MsgBox "Double quotes are not allowed in Git username.", vbCritical
+    WScript.Quit
+End If
+
+' ==========================================
+' 5B. GIT EMAIL INPUT
+' ==========================================
+
+gitEmail = InputBox( _
+    "Enter Git email:", _
+    "Git Email", _
+    gitEmail)
+
+gitEmail = Trim(gitEmail)
+
+If gitEmail = "" Then WScript.Quit
+
+If InStr(gitEmail, """") > 0 _
+Or InStr(gitEmail, " ") > 0 _
+Or InStr(gitEmail, "@") = 0 Then
+
+    MsgBox "Invalid Git email!", vbCritical
+    WScript.Quit
+
+End If
+
+' ==========================================
 ' 6. CONFIRMATION
 ' ==========================================
 
@@ -140,7 +176,6 @@ If Not RunGit("init") Then StopScript
 ' ==========================================
 
 If Not RunGit("config user.name """ & gitName & """") Then StopScript
-
 If Not RunGit("config user.email """ & gitEmail & """") Then StopScript
 
 ' ==========================================
@@ -150,22 +185,36 @@ If Not RunGit("config user.email """ & gitEmail & """") Then StopScript
 If Not RunGit("add .") Then StopScript
 
 ' ==========================================
-' 10. CHECK FOR CHANGES
+' 10. CHECK FOR CHANGES / COMMITS
 ' ==========================================
 
-result = shell.Run("cmd.exe /c git diff --cached --quiet", 0, True)
+headExists = (RunGitQuiet("rev-parse --verify HEAD") = 0)
+diffCode = RunGitQuiet("diff --cached --quiet")
 
-If result = 1 Then
+If diffCode = 1 Then
 
-    ' Changes available - create commit
+    ' Changes available - create commit using a temp message file.
+    tempFile = fso.BuildPath(fso.GetSpecialFolder(2).Path, fso.GetTempName())
 
-    If Not RunGit("commit -m """ & commitMessage & """") Then
+    Set msgFile = fso.CreateTextFile(tempFile, True)
+    msgFile.WriteLine commitMessage
+    msgFile.Close
+
+    If Not RunGit("commit -F """ & tempFile & """") Then
+        fso.DeleteFile tempFile, True
         StopScript
     End If
 
-ElseIf result = 0 Then
+    fso.DeleteFile tempFile, True
 
-    ' No new changes to commit
+ElseIf diffCode = 0 Then
+
+    If Not headExists Then
+        MsgBox "No files are staged and the repository has no commits." & vbCrLf & _
+               "Add at least one file to the project folder, then run again.", _
+               vbCritical, "GitHub Auto Push"
+        WScript.Quit
+    End If
 
     MsgBox "No new changes detected." & vbCrLf & _
            "Continuing with existing commits.", _
@@ -182,28 +231,12 @@ End If
 ' 11. CONFIGURE GITHUB REMOTE
 ' ==========================================
 
-' Check whether origin already exists
+remoteExists = (RunGitQuiet("remote get-url origin") = 0)
 
-result = shell.Run( _
-    "cmd.exe /c git remote get-url origin >nul 2>&1", _
-    0, True)
-
-If result = 0 Then
-
-    ' Existing remote - update URL
-
-    If Not RunGit("remote set-url origin """ & repoURL & """") Then
-        StopScript
-    End If
-
+If remoteExists Then
+    If Not RunGit("remote set-url origin """ & repoURL & """") Then StopScript
 Else
-
-    ' New remote - add URL
-
-    If Not RunGit("remote add origin """ & repoURL & """") Then
-        StopScript
-    End If
-
+    If Not RunGit("remote add origin """ & repoURL & """") Then StopScript
 End If
 
 ' ==========================================
@@ -242,7 +275,8 @@ End If
 MsgBox "PROJECT SUCCESSFULLY PUSHED TO GITHUB!" & vbCrLf & vbCrLf & _
        "Repository: " & repoURL & vbCrLf & _
        "Branch: " & branchName & vbCrLf & _
-       "Git User: " & gitName & vbCrLf & vbCrLf & _
+       "Git User: " & gitName & vbCrLf & _
+       "Git Email: " & gitEmail & vbCrLf & vbCrLf & _
        "Your project is now updated on GitHub.", _
        vbInformation, "GitHub Auto Push - Success"
 
@@ -253,38 +287,45 @@ WScript.Quit
 ' ==========================================
 
 Function RunGit(arguments)
+    Dim exitCode
 
-    Dim cmd, exitCode
+    On Error Resume Next
+    exitCode = shell.Run("git " & arguments, 1, True)
 
-    cmd = "cmd.exe /c git " & arguments
-
-    ' Show command output in terminal
-
-    exitCode = shell.Run(cmd, 1, True)
+    If Err.Number <> 0 Then
+        MsgBox "Git command could not start:" & vbCrLf & vbCrLf & _
+               "git " & arguments, _
+               vbCritical, "Git Error"
+        Err.Clear
+        RunGit = False
+        Exit Function
+    End If
 
     If exitCode = 0 Then
-
         RunGit = True
-
     Else
-
         MsgBox "Git command failed:" & vbCrLf & vbCrLf & _
                "git " & arguments & vbCrLf & vbCrLf & _
                "Exit Code: " & exitCode, _
                vbCritical, "Git Error"
-
         RunGit = False
-
     End If
-
 End Function
 
-' ==========================================
-' STOP SCRIPT
-' ==========================================
+Function RunGitQuiet(arguments)
+    Dim exitCode
+
+    On Error Resume Next
+    exitCode = shell.Run("git " & arguments, 0, True)
+
+    If Err.Number <> 0 Then
+        RunGitQuiet = -1
+        Err.Clear
+    Else
+        RunGitQuiet = exitCode
+    End If
+End Function
 
 Sub StopScript()
-
     WScript.Quit
-
 End Sub
