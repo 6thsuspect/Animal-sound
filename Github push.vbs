@@ -193,7 +193,6 @@ diffCode = RunGitQuiet("diff --cached --quiet")
 
 If diffCode = 1 Then
 
-    ' Changes available - create commit using a temp message file.
     tempFile = fso.BuildPath(fso.GetSpecialFolder(2).Path, fso.GetTempName())
 
     Set msgFile = fso.CreateTextFile(tempFile, True)
@@ -240,10 +239,15 @@ Else
 End If
 
 ' ==========================================
-' 12. SET BRANCH NAME
+' 12. SET BRANCH NAME (SAFE)
 ' ==========================================
 
-If Not RunGit("branch -M """ & branchName & """") Then StopScript
+' If the branch exists, rename it. Otherwise, create/switch to it.
+If RunGitQuiet("show-ref --verify --quiet refs/heads/" & branchName) <> 0 Then
+    If Not RunGit("checkout -B """ & branchName & """") Then StopScript
+Else
+    If Not RunGit("branch -M """ & branchName & """") Then StopScript
+End If
 
 ' ==========================================
 ' 13. PUSH TO GITHUB
@@ -290,7 +294,7 @@ Function RunGit(arguments)
     Dim exitCode
 
     On Error Resume Next
-    exitCode = shell.Run("git " & arguments, 1, True)
+    exitCode = shell.Run("git " & arguments, 0, True)
 
     If Err.Number <> 0 Then
         MsgBox "Git command could not start:" & vbCrLf & vbCrLf & _
@@ -303,6 +307,12 @@ Function RunGit(arguments)
 
     If exitCode = 0 Then
         RunGit = True
+    ElseIf exitCode = -1073741510 Then
+        MsgBox "Git command was interrupted (window closed or Ctrl+C)." & vbCrLf & vbCrLf & _
+               "git " & arguments & vbCrLf & vbCrLf & _
+               "Please do not close the terminal window while the push is running.", _
+               vbCritical, "Git Interrupted"
+        RunGit = False
     Else
         MsgBox "Git command failed:" & vbCrLf & vbCrLf & _
                "git " & arguments & vbCrLf & vbCrLf & _
