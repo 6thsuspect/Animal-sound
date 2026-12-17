@@ -4,6 +4,7 @@ Dim shell, fso
 Dim projectPath, repoURL, branchName
 Dim commitMessage, gitName, gitEmail
 Dim result, headExists, diffCode, tempFile, msgFile, remoteExists
+Dim remoteOut, remoteHeadsExist, syncExitCode, forcePush, pushArgs
 
 Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
@@ -63,7 +64,9 @@ If repoURL = "" Then WScript.Quit
 
 If InStr(1, repoURL, "github.com/", vbTextCompare) = 0 _
 Or InStr(repoURL, """") > 0 _
-Or InStr(repoURL, " ") > 0 Then
+Or InStr(repoURL, " ") > 0 _
+Or InStr(repoURL, "&") > 0 _
+Or InStr(repoURL, "|") > 0 Then
 
     MsgBox "Invalid GitHub repository URL!", vbCritical
     WScript.Quit
@@ -83,7 +86,9 @@ branchName = Trim(branchName)
 If branchName = "" Then WScript.Quit
 
 If InStr(branchName, """") > 0 _
-Or InStr(branchName, " ") > 0 Then
+Or InStr(branchName, " ") > 0 _
+Or InStr(branchName, "&") > 0 _
+Or InStr(branchName, "|") > 0 Then
 
     MsgBox "Invalid branch name!", vbCritical
     WScript.Quit
@@ -250,7 +255,57 @@ End If
 If Not RunGit("branch -M " & branchName) Then StopScript
 
 ' ==========================================
-' 13. PUSH TO GITHUB (INTERACTIVE)
+' 13. SYNC REMOTE BRANCH (AUTO-RESOLVE FETCH FIRST)
+' ==========================================
+
+forcePush = False
+
+' Check if the branch already exists on the remote repository
+syncExitCode = RunGitCapture("ls-remote --heads origin " & branchName, remoteOut)
+
+If syncExitCode <> 0 Then
+    MsgBox "Could not reach GitHub repository!" & vbCrLf & vbCrLf & _
+           "Git Output:" & vbCrLf & remoteOut, _
+           vbCritical, "GitHub Remote Error"
+    WScript.Quit
+End If
+
+' Normalize line endings and check exact branch ref
+remoteHeadsExist = (InStr(1, Replace(remoteOut, vbCr, "") & vbLf, _
+                    "refs/heads/" & branchName & vbLf, vbTextCompare) > 0)
+
+If remoteHeadsExist Then
+
+    ' Remote already has commits/files (e.g. README.md) not present locally.
+    ' Fetch and merge unrelated histories, favoring local files on conflict.
+    If Not RunGit("fetch origin " & branchName) Then StopScript
+
+    syncExitCode = RunGitQuiet("merge --allow-unrelated-histories --no-edit -X ours FETCH_HEAD")
+
+    If syncExitCode <> 0 Then
+
+        ' Abort failed merge and offer force push fallback
+        RunGitQuiet("merge --abort")
+
+        result = MsgBox( _
+            "The remote repository has conflicting files that could not be merged automatically." & vbCrLf & vbCrLf & _
+            "Do you want to FORCE PUSH and overwrite the remote repository with your local project?" & vbCrLf & vbCrLf & _
+            "Yes = Force Push (overwrite remote)" & vbCrLf & _
+            "No  = Cancel and resolve manually", _
+            vbYesNo + vbExclamation, "Remote Conflict")
+
+        If result = vbYes Then
+            forcePush = True
+        Else
+            WScript.Quit
+        End If
+
+    End If
+
+End If
+
+' ==========================================
+' 14. PUSH TO GITHUB (INTERACTIVE)
 ' ==========================================
 
 result = MsgBox( _
@@ -265,12 +320,18 @@ result = MsgBox( _
 
 If result <> vbOK Then WScript.Quit
 
-If Not RunGitInteractive("push -u origin " & branchName) Then
+If forcePush Then
+    pushArgs = "push --force -u origin " & branchName
+Else
+    pushArgs = "push -u origin " & branchName
+End If
+
+If Not RunGitInteractive(pushArgs) Then
     WScript.Quit
 End If
 
 ' ==========================================
-' 14. SUCCESS MESSAGE
+' 15. SUCCESS MESSAGE
 ' ==========================================
 
 MsgBox "PROJECT SUCCESSFULLY PUSHED TO GITHUB!" & vbCrLf & vbCrLf & _
@@ -347,12 +408,37 @@ Function RunGitQuiet(arguments)
     RunGitQuiet = exitCode
 End Function
 
+Function RunGitCapture(arguments, ByRef outputText)
+    Dim cmd, exitCode, logFile, logText
+
+    logFile = fso.BuildPath(fso.GetSpecialFolder(2).Path, fso.GetTempName())
+    cmd = "cmd.exe /c git " & arguments & " > """ & logFile & """ 2>&1"
+
+    On Error Resume Next
+    exitCode = shell.Run(cmd, 0, True)
+
+    If Err.Number <> 0 Then
+        exitCode = -1
+        Err.Clear
+    End If
+    On Error GoTo 0
+
+    logText = ReadTextFile(logFile)
+    outputText = Trim(logText)
+
+    On Error Resume Next
+    If fso.FileExists(logFile) Then fso.DeleteFile logFile, True
+    On Error GoTo 0
+
+    RunGitCapture = exitCode
+End Function
+
 Function RunGitInteractive(arguments)
     Dim cmd, exitCode
 
     ' Visible console window.
-    ' Captures git's exit code, pauses only on failure so the user can read the error,
-    ' then exits with git's original exit code.
+    ' Pauses on failure so the user can read the exact Git message,
+    ' then exits with Git's original exit code.
     cmd = "cmd.exe /v:on /c ""git " & arguments & " & set ec=!errorlevel! & if !ec! neq 0 pause & exit /b !ec!"""
 
     On Error Resume Next
@@ -384,7 +470,8 @@ Function RunGitInteractive(arguments)
                "   Use a GitHub Personal Access Token (PAT) as password," & vbCrLf & _
                "   or sign in through the browser/credential popup." & vbCrLf & _
                "2. Remote has existing files (e.g. README):" & vbCrLf & _
-               "   Run 'git pull origin " & branchName & " --allow-unrelated-histories'" & vbCrLf & _
+               "   The script normally auto-merges this. If it still fails," & vbCrLf & _
+               "   run 'git pull origin " & branchName & " --allow-unrelated-histories'" & vbCrLf & _
                "   in the folder, resolve conflicts, then run this script again." & vbCrLf & _
                "3. Repository URL is wrong or you lack write permission.", _
                vbCritical, "GitHub Push Failed"
