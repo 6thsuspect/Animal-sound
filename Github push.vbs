@@ -193,6 +193,7 @@ diffCode = RunGitQuiet("diff --cached --quiet")
 
 If diffCode = 1 Then
 
+    ' Changes available - create commit using a temp message file.
     tempFile = fso.BuildPath(fso.GetSpecialFolder(2).Path, fso.GetTempName())
 
     Set msgFile = fso.CreateTextFile(tempFile, True)
@@ -200,11 +201,15 @@ If diffCode = 1 Then
     msgFile.Close
 
     If Not RunGit("commit -F """ & tempFile & """") Then
+        On Error Resume Next
         fso.DeleteFile tempFile, True
+        On Error GoTo 0
         StopScript
     End If
 
+    On Error Resume Next
     fso.DeleteFile tempFile, True
+    On Error GoTo 0
 
 ElseIf diffCode = 0 Then
 
@@ -239,37 +244,29 @@ Else
 End If
 
 ' ==========================================
-' 12. SET BRANCH NAME (SAFE)
+' 12. SET BRANCH NAME
 ' ==========================================
 
-' If the branch exists, rename it. Otherwise, create/switch to it.
-If RunGitQuiet("show-ref --verify --quiet refs/heads/" & branchName) <> 0 Then
-    If Not RunGit("checkout -B """ & branchName & """") Then StopScript
-Else
-    If Not RunGit("branch -M """ & branchName & """") Then StopScript
-End If
+If Not RunGit("branch -M " & branchName) Then StopScript
 
 ' ==========================================
-' 13. PUSH TO GITHUB
+' 13. PUSH TO GITHUB (INTERACTIVE)
 ' ==========================================
 
-MsgBox "Uploading project to GitHub..." & vbCrLf & _
-       "Please wait until the push completes.", _
-       vbInformation, "GitHub Upload"
+result = MsgBox( _
+    "Ready to upload project to GitHub." & vbCrLf & vbCrLf & _
+    "A terminal window will open for the push." & vbCrLf & _
+    "If GitHub asks for authentication:" & vbCrLf & _
+    "- Sign in via the browser/credential popup, OR" & vbCrLf & _
+    "- Enter your GitHub username and a Personal Access Token (PAT) as the password." & vbCrLf & vbCrLf & _
+    "Do NOT close the terminal window while pushing." & vbCrLf & vbCrLf & _
+    "Click OK to start push.", _
+    vbOKCancel + vbInformation, "GitHub Upload")
 
-If Not RunGit("push -u origin """ & branchName & """") Then
+If result <> vbOK Then WScript.Quit
 
-    MsgBox "GITHUB PUSH FAILED!" & vbCrLf & vbCrLf & _
-           "Possible reasons:" & vbCrLf & _
-           "1. Authentication failure." & vbCrLf & _
-           "2. Repository URL incorrect." & vbCrLf & _
-           "3. Remote branch has unrelated commits." & vbCrLf & _
-           "4. Internet connection issue." & vbCrLf & _
-           "5. Insufficient repository permissions.", _
-           vbCritical, "GitHub Push Failed"
-
+If Not RunGitInteractive("push -u origin " & branchName) Then
     WScript.Quit
-
 End If
 
 ' ==========================================
@@ -287,14 +284,17 @@ MsgBox "PROJECT SUCCESSFULLY PUSHED TO GITHUB!" & vbCrLf & vbCrLf & _
 WScript.Quit
 
 ' ==========================================
-' GIT COMMAND EXECUTION FUNCTION
+' GIT COMMAND EXECUTION FUNCTIONS
 ' ==========================================
 
 Function RunGit(arguments)
-    Dim exitCode
+    Dim cmd, exitCode, logFile, logText
+
+    logFile = fso.BuildPath(fso.GetSpecialFolder(2).Path, fso.GetTempName())
+    cmd = "cmd.exe /c git " & arguments & " > """ & logFile & """ 2>&1"
 
     On Error Resume Next
-    exitCode = shell.Run("git " & arguments, 0, True)
+    exitCode = shell.Run(cmd, 0, True)
 
     If Err.Number <> 0 Then
         MsgBox "Git command could not start:" & vbCrLf & vbCrLf & _
@@ -304,36 +304,107 @@ Function RunGit(arguments)
         RunGit = False
         Exit Function
     End If
+    On Error GoTo 0
 
     If exitCode = 0 Then
         RunGit = True
-    ElseIf exitCode = -1073741510 Then
-        MsgBox "Git command was interrupted (window closed or Ctrl+C)." & vbCrLf & vbCrLf & _
-               "git " & arguments & vbCrLf & vbCrLf & _
-               "Please do not close the terminal window while the push is running.", _
-               vbCritical, "Git Interrupted"
-        RunGit = False
     Else
+        logText = Trim(ReadTextFile(logFile))
+        If logText = "" Then logText = "(No output captured)"
+
         MsgBox "Git command failed:" & vbCrLf & vbCrLf & _
                "git " & arguments & vbCrLf & vbCrLf & _
-               "Exit Code: " & exitCode, _
+               "Exit Code: " & exitCode & vbCrLf & vbCrLf & _
+               "Git Output:" & vbCrLf & logText, _
                vbCritical, "Git Error"
         RunGit = False
     End If
+
+    On Error Resume Next
+    If fso.FileExists(logFile) Then fso.DeleteFile logFile, True
+    On Error GoTo 0
 End Function
 
 Function RunGitQuiet(arguments)
-    Dim exitCode
+    Dim cmd, exitCode, logFile
+
+    logFile = fso.BuildPath(fso.GetSpecialFolder(2).Path, fso.GetTempName())
+    cmd = "cmd.exe /c git " & arguments & " > """ & logFile & """ 2>&1"
 
     On Error Resume Next
-    exitCode = shell.Run("git " & arguments, 0, True)
+    exitCode = shell.Run(cmd, 0, True)
 
     If Err.Number <> 0 Then
-        RunGitQuiet = -1
+        exitCode = -1
         Err.Clear
-    Else
-        RunGitQuiet = exitCode
     End If
+    On Error GoTo 0
+
+    On Error Resume Next
+    If fso.FileExists(logFile) Then fso.DeleteFile logFile, True
+    On Error GoTo 0
+
+    RunGitQuiet = exitCode
+End Function
+
+Function RunGitInteractive(arguments)
+    Dim cmd, exitCode
+
+    ' Visible console window.
+    ' Captures git's exit code, pauses only on failure so the user can read the error,
+    ' then exits with git's original exit code.
+    cmd = "cmd.exe /v:on /c ""git " & arguments & " & set ec=!errorlevel! & if !ec! neq 0 pause & exit /b !ec!"""
+
+    On Error Resume Next
+    exitCode = shell.Run(cmd, 1, True)
+
+    If Err.Number <> 0 Then
+        MsgBox "Git command could not start:" & vbCrLf & vbCrLf & _
+               "git " & arguments, _
+               vbCritical, "Git Error"
+        Err.Clear
+        RunGitInteractive = False
+        Exit Function
+    End If
+    On Error GoTo 0
+
+    If exitCode = 0 Then
+        RunGitInteractive = True
+    ElseIf exitCode = -1073741510 Then
+        MsgBox "Git command was interrupted (terminal closed or Ctrl+C)." & vbCrLf & vbCrLf & _
+               "Please keep the terminal window open while pushing.", _
+               vbCritical, "Git Interrupted"
+        RunGitInteractive = False
+    Else
+        MsgBox "GITHUB PUSH FAILED!" & vbCrLf & vbCrLf & _
+               "Git Exit Code: " & exitCode & vbCrLf & vbCrLf & _
+               "Please read the error message shown in the terminal window." & vbCrLf & vbCrLf & _
+               "Common causes and fixes:" & vbCrLf & _
+               "1. Authentication failed:" & vbCrLf & _
+               "   Use a GitHub Personal Access Token (PAT) as password," & vbCrLf & _
+               "   or sign in through the browser/credential popup." & vbCrLf & _
+               "2. Remote has existing files (e.g. README):" & vbCrLf & _
+               "   Run 'git pull origin " & branchName & " --allow-unrelated-histories'" & vbCrLf & _
+               "   in the folder, resolve conflicts, then run this script again." & vbCrLf & _
+               "3. Repository URL is wrong or you lack write permission.", _
+               vbCritical, "GitHub Push Failed"
+        RunGitInteractive = False
+    End If
+End Function
+
+Function ReadTextFile(filePath)
+    Dim f, content
+    content = ""
+    On Error Resume Next
+    If fso.FileExists(filePath) Then
+        Set f = fso.OpenTextFile(filePath, 1)
+        If Not f.AtEndOfStream Then
+            content = f.ReadAll
+        End If
+        f.Close
+    End If
+    On Error GoTo 0
+    ReadTextFile = content
 End Function
 
 Sub StopScript()
