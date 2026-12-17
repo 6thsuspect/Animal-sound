@@ -44,7 +44,7 @@ cd android
 # gradlew.bat assembleDebug   # Windows
 ```
 
-The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Re-run `npm run android:sync` after changing the web UI, artwork, catalogue, or sounds. Synced web assets are intentionally ignored by Git and regenerated from `dist/`.
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. On pushes to an `arena/**` branch, the GitHub Actions build also uploads a short-lived APK artifact and places a copy at `android-release/Animal-Friends-debug.apk` on that branch for direct download. Re-run `npm run android:sync` after changing the web UI, artwork, catalogue, or sounds. Synced web assets are intentionally ignored by Git and regenerated from `dist/`.
 
 The project ID is `com.animalfriends.toddlers`; the displayed app name is **Animal Friends**. A debug APK is for testing/sideloading, not Google Play. Configure and protect your own release signing key before publishing; no production signing key is included here.
 

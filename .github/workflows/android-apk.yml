@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
@@ -60,3 +60,16 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      # Keep a copy on the PR branch as well, so it can be downloaded directly
+      # even in environments that cannot access Actions' external artifact store.
+      - name: Publish APK to the branch
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p android-release
+          cp android/app/build/outputs/apk/debug/app-debug.apk android-release/Animal-Friends-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f android-release/Animal-Friends-debug.apk
+          git commit -m "Add installable Android debug APK"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
