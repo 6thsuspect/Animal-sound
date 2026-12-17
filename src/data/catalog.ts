@@ -1,0 +1,200 @@
+import type { AnimStyle, ArtSpec } from "../art/AnimalArt";
+import type { MammalSpec } from "../art/Mammal";
+import type { BirdSpec } from "../art/Bird";
+import type { InsectSpec, SeaSpec } from "../art/Critters";
+
+export type Habitat = "farm" | "savanna" | "jungle" | "forest" | "arctic" | "ocean" | "sky" | "night" | "pond" | "garden" | "desert" | "mountain";
+
+export const HABITAT_BG: Record<Habitat, string> = {
+  farm: "#ffe7a3",
+  savanna: "#ffd9a0",
+  jungle: "#c4eebb",
+  forest: "#d3ecb9",
+  arctic: "#d0ecfb",
+  ocean: "#b9e2fa",
+  sky: "#d3e9ff",
+  night: "#dcd5fb",
+  pond: "#c6f0e2",
+  garden: "#ffd6e6",
+  desert: "#ffe0b4",
+  mountain: "#e4ddd2",
+};
+
+export type CatalogEntry = { name: string; hab: Habitat; anim: AnimStyle; art: ArtSpec };
+
+const M = (fur: string, o: Omit<MammalSpec, "t" | "fur"> = {}): MammalSpec => ({ t: "m", fur, ...o });
+const B = (body: string, o: Omit<BirdSpec, "t" | "body"> = {}): BirdSpec => ({ t: "b", body, ...o });
+const I = (kind: InsectSpec["kind"], body: string, o: Omit<InsectSpec, "t" | "kind" | "body"> = {}): InsectSpec => ({ t: "i", kind, body, ...o });
+const W = (kind: SeaSpec["kind"], body: string, belly: string): SeaSpec => ({ t: "w", kind, body, belly });
+const e = (name: string, hab: Habitat, anim: AnimStyle, art: ArtSpec): CatalogEntry => ({ name, hab, anim, art });
+
+const CAT_EYE = "#9bd84f";
+const AMBER = "#e9b42f";
+
+export const CATALOG: Record<string, CatalogEntry> = {
+  /* ------------------------------------------------------------- farm */
+  dog: e("Dog", "farm", "hop", M("#c98e55", { ear: "floppy", earC: "#8a5a30", face: "#f6dfbf", nose: "dog", x: ["tuft"], xC: "#c98e55" })),
+  cat: e("Cat", "garden", "nod", M("#f2a65a", { ear: "point", face: "#fff0dc", nose: "tri", noseC: "#e8788b", eye: "cat", eyeC: CAT_EYE, x: ["tiger", "whiskers"], xC: "#d98230", es: 0.9 })),
+  cow: e("Cow", "farm", "nod", M("#ffffff", { head: "wide", ear: "round", earIn: "#f6b8c4", face: "#f7c5cf", nose: "horse", noseC: "#d98a9c", x: ["horns", "patches"], xC: "#33323a", xC2: "#f1e3bd", es: 1.1 })),
+  pig: e("Pig", "farm", "shake", M("#f9b4c6", { ear: "point", earC: "#f48fb1", earIn: "#f9b4c6", nose: "pig", noseC: "#f7a1b8", es: 0.75, x: ["nocheek"] })),
+  sheep: e("Sheep", "farm", "bob", M("#403838", { ear: "floppy", earC: "#403838", es: 0.7, face: "#5c4f4f", nose: "dot", x: ["mane"], xC: "#f4efe4", xC2: "#ffffff", body: "#f4efe4", head: "small" })),
+  goat: e("Goat", "mountain", "shake", M("#efe9dd", { head: "oval", ear: "round", es: 0.8, face: "#ffffff", nose: "dot", noseC: "#c98a95", x: ["goat", "beard"], xC: "#e2d9c8", xC2: "#b79a68" })),
+  horse: e("Horse", "farm", "nod", M("#9a5b2e", { head: "long", ear: "tall", face: "#c28450", nose: "horse", noseC: "#4a2a14", x: ["blaze", "tuft"], xC: "#3a2416", xC2: "#fff6e8" })),
+  pony: e("Pony", "farm", "nod", M("#d9a066", { head: "long", ear: "tall", face: "#efcf9f", nose: "horse", noseC: "#6a4a2a", x: ["blaze", "tuft"], xC: "#fff4e2", xC2: "#ffffff" })),
+  donkey: e("Donkey", "farm", "nod", M("#9a9aa2", { head: "long", ear: "tall", es: 1.45, earIn: "#e8dccd", face: "#eee6da", nose: "horse", noseC: "#55555c", x: ["tuft"], xC: "#4a4a52" })),
+  duck: e("Duck", "pond", "flap", B("#fff8d0", { beak: "duck", beakC: "#ff9f1c", legC: "#ff9f1c", wing: "#f2e6a0", tail: "short", tailC: "#f2e6a0" })),
+  chicken: e("Hen", "farm", "flap", B("#f6eee2", { beak: "cone", beakC: "#f6b21c", crest: "comb", crestC: "#e23d3d", wattle: "#e23d3d", wing: "#e6d3b3", tail: "fan", tailC: "#cdb892", legC: "#f6b21c" })),
+  rooster: e("Rooster", "farm", "howl", B("#bd4a22", { belly: "#e8a33d", wing: "#7a2f16", beak: "cone", beakC: "#f6b21c", crest: "comb", crestC: "#e23d3d", wattle: "#e23d3d", tail: "plume", tailC: "#1f7a68", legC: "#f6b21c" })),
+  turkey: e("Turkey", "farm", "puff", B("#8b5a3c", { belly: "#b7855a", head: "#b8c8dd", beak: "cone", beakC: "#e0a038", wattle: "#d6342b", wing: "#6d4329", tail: "turkey", tailC: "#a8683a", legC: "#c86a5a" })),
+  goose: e("Goose", "pond", "flap", B("#fbfbf8", { hy: 126, hk: 0.92, beak: "cone", beakC: "#f59e0b", neckC: "#fbfbf8", by: 290, wing: "#ececea", tail: "short", tailC: "#ececea", legC: "#f59e0b" })),
+  llama: e("Llama", "mountain", "sway", M("#e9d6b6", { head: "long", ear: "tall", es: 1.05, face: "#f8eedc", nose: "dot", noseC: "#6a5646", x: ["tuft"], xC: "#e9d6b6" })),
+  alpaca: e("Alpaca", "mountain", "sway", M("#c79a6b", { head: "long", ear: "tall", es: 0.9, face: "#f3dec1", nose: "dot", noseC: "#6a5646", x: ["tuft"], xC: "#c79a6b" })),
+  camel: e("Camel", "desert", "nod", M("#d9a35f", { head: "long", ear: "round", es: 0.7, face: "#ecc995", nose: "horse", noseC: "#8a5a2a", x: ["tuft"], xC: "#b47c3c" })),
+  buffalo: e("Buffalo", "savanna", "nod", M("#4a3a30", { head: "wide", ear: "round", es: 0.9, earIn: "#8a6a58", face: "#6b564a", nose: "horse", noseC: "#1f1a17", x: ["buffalo", "tuft"], xC: "#2e231c", xC2: "#e8dcc0" })),
+  peacock: e("Peacock", "garden", "bob", B("#1e8fb0", { belly: "#2fb3c9", beak: "cone", beakC: "#c9b37a", crest: "plume", tail: "peacock", tailC: "#2fa36b", tailC2: "#f2c230", legC: "#a58f6a", wing: "#176f8a" })),
+  guineafowl: e("Guinea fowl", "farm", "shake", B("#6b7a8f", { belly: "#8796aa", head: "#8cc3ea", cheek: "#e23d3d", beak: "cone", beakC: "#e8b04b", wing: "#55627a", tail: "short", tailC: "#55627a", legC: "#8a6a4a" })),
+
+  /* ------------------------------------------------------- big cats etc */
+  lion: e("Lion", "savanna", "roar", M("#e8b455", { ear: "round", es: 0.8, earIn: "#f5c78a", face: "#fbe3b0", nose: "tri", noseC: "#8a4a4a", eye: "cat", eyeC: "#c98a1d", fangs: true, x: ["mane", "whiskers"], xC: "#a8561f", xC2: "#c9772e" })),
+  tiger: e("Tiger", "jungle", "roar", M("#f08a24", { ear: "round", es: 0.8, earIn: "#ffffff", face: "#fff3e0", nose: "tri", noseC: "#e8788b", eye: "cat", eyeC: "#e8c53a", fangs: true, x: ["tiger", "whiskers"], xC: "#2b2118" })),
+  leopard: e("Leopard", "jungle", "shake", M("#e9b44c", { ear: "round", es: 0.7, earIn: "#fff0d0", face: "#fff0d0", nose: "tri", noseC: "#c26a7a", eye: "cat", eyeC: "#c5d84a", fangs: true, x: ["rosettes", "whiskers"], xC: "#4a3320" })),
+  cheetah: e("Cheetah", "savanna", "bob", M("#f0c261", { head: "small", ear: "round", es: 0.7, earIn: "#fff2d6", face: "#fff2d6", nose: "tri", noseC: "#3a2a2a", eye: "cat", eyeC: AMBER, x: ["spots", "whiskers"], xC: "#3a2a1c" })),
+  jaguar: e("Jaguar", "jungle", "roar", M("#d9962f", { ear: "round", es: 0.7, earIn: "#fff0d0", face: "#fbe2b0", nose: "tri", noseC: "#c26a7a", eye: "cat", eyeC: "#d8c43a", fangs: true, x: ["rosettes", "whiskers"], xC: "#3a2615" })),
+  puma: e("Puma", "mountain", "roar", M("#c9a27a", { ear: "round", es: 0.7, earIn: "#f1e4d3", face: "#f1e4d3", nose: "tri", noseC: "#e0889a", eye: "cat", eyeC: CAT_EYE, fangs: true, x: ["whiskers"] })),
+  lynx: e("Lynx", "forest", "shake", M("#c9a77a", { ear: "point", es: 1.0, earC: "#b08a5c", earIn: "#3a2a2a", face: "#f4ecdf", nose: "tri", noseC: "#d98a98", eye: "cat", eyeC: "#d8c43a", x: ["whiskers", "spots"], xC: "#8a6a44" })),
+  elephant: e("Elephant", "savanna", "sway", M("#9aa5b5", { ear: "big", earIn: "#e8a5b3", es: 0.95, nose: "none", x: ["trunk", "tusks", "nocheek"] })),
+  rhino: e("Rhino", "savanna", "shake", M("#9a9aa6", { head: "wide", ear: "round", es: 0.6, earIn: "#e8b3bd", face: "#b3b3be", nose: "none", x: ["rhino"], xC2: "#d8d2c4" })),
+  hippo: e("Hippo", "pond", "puff", M("#9b8fb0", { head: "wide", ear: "round", es: 0.5, earIn: "#e8a5b3", face: "#c7b9da", mw: 1.35, nose: "horse", noseC: "#5e5470", x: ["nocheek"] })),
+  zebra: e("Zebra", "savanna", "nod", M("#ffffff", { head: "long", ear: "tall", earC: "#ffffff", earIn: "#444444", face: "#55555c", nose: "horse", noseC: "#1f1f24", x: ["zebra"], xC: "#26262c" })),
+  giraffe: e("Giraffe", "savanna", "sway", M("#f2c04d", { head: "long", ear: "tall", es: 0.7, face: "#fbe7b4", nose: "horse", noseC: "#8a6a3a", x: ["patches", "tuft"], xC: "#a8672a" })),
+  brownbear: e("Bear", "forest", "roar", M("#8a5a3a", { ear: "round", es: 0.7, earIn: "#c99a6e", face: "#c99a6e", nose: "bear", fangs: true })),
+  polarbear: e("Polar bear", "arctic", "roar", M("#f6f9fc", { ear: "round", es: 0.6, earIn: "#d5dfec", face: "#ffffff", nose: "bear", fangs: true })),
+  wolf: e("Wolf", "forest", "howl", M("#8d99a6", { ear: "point", face: "#e6ebf0", nose: "dog", eye: "cat", eyeC: AMBER, fangs: true })),
+  coyote: e("Coyote", "desert", "howl", M("#b9946a", { ear: "point", es: 1.1, face: "#efe0c8", nose: "dog", eye: "cat", eyeC: AMBER, fangs: true })),
+  fox: e("Fox", "forest", "hop", M("#e8702a", { ear: "point", es: 1.1, earIn: "#2b2323", face: "#fff5e8", nose: "dot", noseC: "#222", eye: "cat", eyeC: AMBER, x: ["whiskers"] })),
+  jackal: e("Jackal", "desert", "howl", M("#c9a15e", { ear: "point", es: 1.2, face: "#f1e4c6", nose: "dog", eye: "cat", eyeC: AMBER })),
+  hyena: e("Hyena", "savanna", "shake", M("#c9a872", { ear: "round", face: "#4a423a", nose: "dog", fangs: true, x: ["spots"], xC: "#5a4630" })),
+  deer: e("Deer", "forest", "nod", M("#b9794a", { head: "oval", ear: "tall", es: 0.8, earIn: "#f7d8c6", face: "#f3e3cf", nose: "dot", noseC: "#3a2a2a", x: ["antlers"], xC: "#d9c49a" })),
+  moose: e("Moose", "forest", "sway", M("#6a4a35", { head: "long", ear: "tall", es: 0.8, face: "#8a6a52", mw: 1.2, nose: "horse", noseC: "#2a1c14", x: ["moose"], xC: "#c9a974" })),
+  reindeer: e("Reindeer", "arctic", "nod", M("#a98a6a", { head: "oval", ear: "tall", es: 0.8, earIn: "#f7e3d0", face: "#f4ece0", nose: "dot", noseC: "#d6342b", x: ["antlers"], xC: "#d9c49a" })),
+  bison: e("Bison", "savanna", "nod", M("#5b4030", { head: "wide", ear: "round", es: 0.6, face: "#6f5240", nose: "horse", noseC: "#1f1a17", x: ["mane", "horns"], xC: "#4a3224", xC2: "#e8dcc0", body: "#4a3224" })),
+  yak: e("Yak", "mountain", "nod", M("#3b2e27", { head: "wide", ear: "round", es: 0.6, face: "#5a463a", nose: "horse", noseC: "#1a1411", x: ["mane", "horns"], xC: "#2e231c", xC2: "#e8dcc0", body: "#2e231c" })),
+  wildebeest: e("Wildebeest", "savanna", "nod", M("#6a6a72", { head: "long", ear: "point", es: 0.7, face: "#4a4a52", nose: "horse", noseC: "#1a1a1f", x: ["buffalo", "beard"], xC: "#2e2e34", xC2: "#d8d2c4" })),
+
+  /* ---------------------------------------------------------- primates */
+  gorilla: e("Gorilla", "jungle", "roar", M("#4a4a52", { head: "wide", faceType: "mask", face: "#2d2d34", ear: "round", es: 0.5, earIn: "#2d2d34", nose: "bear", noseC: "#14141a", x: ["tuft", "nocheek"], xC: "#3a3a42", fangs: true })),
+  chimpanzee: e("Chimpanzee", "jungle", "hop", M("#3d2e28", { faceType: "mask", face: "#e8c3a0", ear: "round", es: 1.3, earC: "#e8c3a0", earIn: "#d9a98a", nose: "dot", noseC: "#6a4a3a" })),
+  orangutan: e("Orangutan", "jungle", "sway", M("#d2691e", { faceType: "mask", face: "#e8b88c", ear: "round", es: 0.5, nose: "dot", noseC: "#6a4a3a", x: ["mane"], xC: "#c85a17", xC2: "#dc7a2e" })),
+  gibbon: e("Gibbon", "jungle", "howl", M("#e5ddca", { faceType: "mask", face: "#3b3330", ear: "none", nose: "dot", noseC: "#1a1412", eyeC: "#ffffff", x: ["nocheek"] })),
+  howler: e("Howler monkey", "jungle", "howl", M("#7a3b1e", { faceType: "mask", face: "#3a2a22", ear: "round", es: 0.7, nose: "dot", noseC: "#111", x: ["beard"], xC: "#5a2a14" })),
+  baboon: e("Baboon", "savanna", "shake", M("#8a8266", { head: "oval", face: "#b07a7a", mw: 1.25, ear: "round", es: 0.7, nose: "dot", noseC: "#4a2a2a", fangs: true, x: ["mane"], xC: "#a59d82", xC2: "#b8b094" })),
+  lemur: e("Lemur", "jungle", "hop", M("#9aa2a8", { ear: "round", es: 0.8, face: "#ffffff", nose: "dot", noseC: "#111", x: ["panda"] })),
+  monkey: e("Monkey", "jungle", "hop", M("#a87b4f", { faceType: "mask", face: "#f0cfb0", ear: "round", es: 1.1, earC: "#f0cfb0", nose: "dot", noseC: "#6a4a3a" })),
+  capuchin: e("Capuchin", "jungle", "hop", M("#6b4a32", { faceType: "mask", face: "#f2dfc9", ear: "round", es: 0.9, earC: "#6b4a32", nose: "dot", noseC: "#6a4a3a", x: ["tuft"], xC: "#2f2019" })),
+  marmoset: e("Marmoset", "jungle", "bob", M("#7b6a58", { faceType: "mask", face: "#f3dccd", ear: "round", es: 1.0, earC: "#ffffff", earIn: "#f3dccd", nose: "dot", noseC: "#6a4a3a" })),
+
+  /* ------------------------------------------------- other wild mammals */
+  kangaroo: e("Kangaroo", "desert", "hop", M("#c98a55", { head: "oval", ear: "tall", es: 0.95, face: "#f0d2aa", nose: "dog", noseC: "#3a2a2a" })),
+  koala: e("Koala", "forest", "sway", M("#a2a7ae", { ear: "round", es: 1.6, earIn: "#f4f4f4", face: "#c4c9cf", nose: "dog", noseC: "#2a2a2a" })),
+  dingo: e("Dingo", "desert", "howl", M("#d9a15c", { ear: "point", face: "#f6e4c4", nose: "dog", eye: "cat", eyeC: AMBER })),
+  squirrel: e("Squirrel", "forest", "shake", M("#b4693a", { head: "small", ear: "round", es: 0.7, face: "#f6e5d0", nose: "dot", noseC: "#4a2a2a", buck: true, x: ["whiskers"] })),
+  chipmunk: e("Chipmunk", "forest", "shake", M("#c0813f", { head: "small", ear: "round", es: 0.7, face: "#f6e5d0", nose: "dot", noseC: "#4a2a2a", buck: true, x: ["stripe", "whiskers"], xC: "#4a2f1b" })),
+  hedgehog: e("Hedgehog", "garden", "shake", M("#caa97e", { head: "small", ear: "round", es: 0.6, face: "#f6e5cc", nose: "dot", x: ["spikes", "whiskers"], xC: "#6b4a35" })),
+  mouse: e("Mouse", "garden", "shake", M("#b9bcc4", { head: "small", ear: "round", es: 1.5, face: "#e9eaee", nose: "dot", noseC: "#e8788b", buck: true, x: ["whiskers"] })),
+  rat: e("Rat", "garden", "shake", M("#8f7a6a", { head: "small", ear: "round", es: 1.3, face: "#d9c9b8", nose: "dot", noseC: "#e8788b", buck: true, x: ["whiskers"] })),
+  bat: e("Bat", "night", "bob", M("#5b4a7a", { ear: "bat", es: 0.9, earIn: "#c9a8e8", face: "#8e7bb0", nose: "dot", noseC: "#e8788b", fangs: true, x: ["wings"], xC: "#3a2e56" })),
+  otter: e("Otter", "pond", "bob", M("#7a5a3f", { head: "small", ear: "round", es: 0.5, face: "#e4d2b8", nose: "dot", noseC: "#222", x: ["whiskers"] })),
+  raccoon: e("Raccoon", "forest", "shake", M("#8c8f96", { ear: "round", es: 0.8, earIn: "#f0f0f0", face: "#ffffff", nose: "dot", noseC: "#222", x: ["mask", "whiskers"] })),
+  meerkat: e("Meerkat", "desert", "hop", M("#c9a77a", { ear: "round", es: 0.5, earC: "#5a4630", earIn: "#5a4630", face: "#f3e5cb", nose: "dot", noseC: "#222", x: ["panda"] })),
+  warthog: e("Warthog", "savanna", "shake", M("#8d7a6a", { head: "wide", ear: "point", es: 0.7, nose: "pig", noseC: "#a98a78", x: ["boar", "tuft", "nocheek"], xC: "#4a3a2e" })),
+  wildboar: e("Wild boar", "forest", "shake", M("#5a4a40", { head: "wide", ear: "point", es: 0.7, nose: "pig", noseC: "#7a6658", x: ["boar", "nocheek"] })),
+  seal: e("Seal", "arctic", "bob", M("#8a99a8", { ear: "none", face: "#cfd8e0", nose: "dot", noseC: "#222", x: ["whiskers"] })),
+  sealion: e("Sea lion", "ocean", "bob", M("#6f5a48", { head: "oval", ear: "round", es: 0.35, face: "#a58d76", nose: "dot", noseC: "#222", x: ["whiskers"] })),
+  walrus: e("Walrus", "arctic", "bob", M("#a98a6e", { head: "wide", ear: "none", nose: "none", x: ["walrus", "nocheek"] })),
+  elephantseal: e("Elephant seal", "ocean", "bob", M("#8e8272", { head: "wide", ear: "none", face: "#a89c8a", nose: "dot", noseC: "#222" })),
+  guineapig: e("Guinea pig", "garden", "shake", M("#b87a45", { head: "small", ear: "floppy", es: 0.6, earC: "#8a5a30", face: "#f5e1c4", nose: "dot", noseC: "#e8788b", buck: true, x: ["patches"], xC: "#ffffff" })),
+  prairiedog: e("Prairie dog", "desert", "hop", M("#b7916a", { head: "small", ear: "round", es: 0.5, face: "#f3e3cb", nose: "dot", noseC: "#222", buck: true, x: ["whiskers"] })),
+  capybara: e("Capybara", "pond", "bob", M("#a0724a", { head: "wide", ear: "round", es: 0.45, face: "#b98860", nose: "horse", noseC: "#3a2a1c", x: ["nocheek"] })),
+
+  /* ------------------------------------------------------------- sea */
+  dolphin: e("Dolphin", "ocean", "swim", W("dolphin", "#6b95c4", "#e6f0fa")),
+  humpback: e("Whale", "ocean", "swim", W("whale", "#4a6a8f", "#bcd3e8")),
+  orca: e("Orca", "ocean", "swim", W("orca", "#23262e", "#ffffff")),
+  beluga: e("Beluga", "ocean", "swim", W("beluga", "#eef4f8", "#ffffff")),
+
+  /* ------------------------------------------------------------ birds */
+  owl: e("Owl", "night", "sway", B("#8a6a4a", { belly: "#d9c3a0", face: "#e8d6b8", owl: true, crest: "tufts", crestC: "#8a6a4a", beak: "cone", beakC: "#d9a53a", eyeC: "#3a2a1e", wing: "#6f5238", tail: "short", tailC: "#6f5238", legC: "#d9a53a" })),
+  barnowl: e("Barn owl", "night", "sway", B("#d9a864", { belly: "#fff5e6", face: "#fffaf0", owl: true, beak: "cone", beakC: "#e8d9b8", eyeC: "#2b2b2b", wing: "#c28f4a", tail: "short", tailC: "#c28f4a", legC: "#e8d9b8" })),
+  eagle: e("Eagle", "mountain", "flap", B("#5b3a22", { belly: "#6b4528", head: "#ffffff", beak: "hook", beakC: "#f6c21c", wing: "#3d2616", tail: "short", tailC: "#ffffff", legC: "#f6c21c" })),
+  hawk: e("Hawk", "sky", "flap", B("#8a5a3a", { belly: "#f0e0cc", beak: "hook", beakC: "#e8b83a", wing: "#6a4228", tail: "fan", tailC: "#c4552a", legC: "#e8b83a" })),
+  crow: e("Crow", "sky", "nod", B("#2a2a33", { belly: "#34343f", beak: "hook", beakC: "#3a3a44", wing: "#1f1f27", tail: "short", tailC: "#1f1f27", legC: "#3a3a44" })),
+  raven: e("Raven", "night", "nod", B("#1f2029", { belly: "#2a2b36", beak: "hook", beakC: "#3a3a44", wing: "#15151c", tail: "short", tailC: "#15151c", legC: "#3a3a44" })),
+  magpie: e("Magpie", "garden", "nod", B("#23242e", { belly: "#ffffff", beak: "cone", beakC: "#2a2a33", wing: "#2c5a8a", tail: "fan", tailC: "#2c5a8a", legC: "#2a2a33" })),
+  bluejay: e("Blue jay", "forest", "nod", B("#4a86c8", { belly: "#f2f4f8", crest: "tuft", crestC: "#4a86c8", beak: "cone", beakC: "#2a2a2a", wing: "#2e63a5", tail: "fan", tailC: "#2e63a5", legC: "#2a2a2a" })),
+  parrot: e("Parrot", "jungle", "bob", B("#38b45a", { belly: "#7ed87f", beak: "hook", beakC: "#f2a93b", cheek: "#ff6b6b", wing: "#2e9a4a", tail: "long", tailC: "#2e9a4a", legC: "#8a7a6a" })),
+  macaw: e("Macaw", "jungle", "bob", B("#d6342b", { belly: "#e85a3a", face: "#ffffff", beak: "hook", beakC: "#f2eadf", wing: "#2d6cdf", tail: "long", tailC: "#2d6cdf", legC: "#6a5a4a" })),
+  cockatoo: e("Cockatoo", "jungle", "bob", B("#ffffff", { belly: "#ffffff", crest: "fan", crestC: "#ffe066", beak: "hook", beakC: "#5a5a60", wing: "#eeeeee", tail: "fan", tailC: "#f3f3f3", cheek: "#ffc2c2", legC: "#5a5a60" })),
+  budgie: e("Budgie", "garden", "bob", B("#6fcf4a", { belly: "#a5e66f", head: "#ffe14d", cheek: "#4a7fe0", beak: "cone", beakC: "#f2b24a", wing: "#4aa83a", tail: "long", tailC: "#3a8fd9", legC: "#d9a88a" })),
+  canary: e("Canary", "garden", "bob", B("#ffd93b", { belly: "#ffe98a", beak: "cone", beakC: "#f2a93b", wing: "#f2c21f", tail: "fan", tailC: "#f2c21f", legC: "#e8a56a" })),
+  sparrow: e("Sparrow", "garden", "hop", B("#8a6a4a", { belly: "#d8cdbf", head: "#8d8d90", face: "#f2f2f2", beak: "cone", beakC: "#4a3a30", wing: "#6b4a2f", tail: "short", tailC: "#6b4a2f", legC: "#c99a7a" })),
+  robin: e("Robin", "garden", "hop", B("#8b7355", { belly: "#f08a45", face: "#f07a3a", beak: "cone", beakC: "#3a2a2a", wing: "#6e563b", tail: "short", tailC: "#6e563b", legC: "#6a4a3a" })),
+  blackbird: e("Blackbird", "garden", "bob", B("#232326", { belly: "#2d2d32", beak: "cone", beakC: "#f5a623", wing: "#1a1a1d", tail: "fan", tailC: "#1a1a1d", legC: "#3a2a2a" })),
+  nightingale: e("Nightingale", "night", "bob", B("#9c7a55", { belly: "#e5d8c6", beak: "cone", beakC: "#7a5a40", wing: "#85653f", tail: "fan", tailC: "#b0663a", legC: "#b89a7a" })),
+  thrush: e("Thrush", "forest", "bob", B("#9b7b52", { belly: "#f4e9d6", beak: "cone", beakC: "#8a6a3a", wing: "#7e6140", tail: "short", tailC: "#7e6140", legC: "#d9b08a" })),
+  cuckoo: e("Cuckoo", "forest", "bob", B("#8f98a3", { belly: "#f2f2f2", beak: "cone", beakC: "#3a3a3a", wing: "#737b86", tail: "long", tailC: "#737b86", legC: "#e8b04b" })),
+  woodpecker: e("Woodpecker", "forest", "shake", B("#222228", { belly: "#f6efe3", crest: "tuft", crestC: "#d6342b", face: "#ffffff", beak: "long", beakC: "#666670", wing: "#222228", tail: "short", tailC: "#222228", legC: "#666670" })),
+  pigeon: e("Pigeon", "garden", "bob", B("#8e97a8", { belly: "#aab2c2", head: "#6d778c", cheek: "#4fbf9a", beak: "cone", beakC: "#e8c9b0", wing: "#7a8397", tail: "fan", tailC: "#6d778c", legC: "#e57a8a" })),
+  dove: e("Dove", "sky", "bob", B("#d9c9b5", { belly: "#f2e9dc", beak: "cone", beakC: "#7a6a60", wing: "#b8a48d", tail: "fan", tailC: "#b8a48d", legC: "#d98a8a" })),
+  seagull: e("Seagull", "ocean", "flap", B("#ffffff", { belly: "#ffffff", beak: "cone", beakC: "#f6b21c", wing: "#a8b4c2", tail: "short", tailC: "#ffffff", legC: "#f6b21c" })),
+  penguin: e("Penguin", "arctic", "hop", B("#25303f", { belly: "#ffffff", tall: true, wing: "#25303f", beak: "cone", beakC: "#f59e0b", cheek: "#f6c21c", legC: "#f59e0b" })),
+  ostrich: e("Ostrich", "desert", "nod", B("#2b2b33", { belly: "#2b2b33", head: "#e8b9a0", neckC: "#e8b9a0", hy: 100, hk: 0.8, by: 240, legs: "long", wing: "#f5f5f5", beak: "cone", beakC: "#f0c9b0", tail: "short", tailC: "#f5f5f5", legC: "#e8b9a0" })),
+  emu: e("Emu", "desert", "nod", B("#7a6a58", { belly: "#8a7a68", head: "#6a8fb0", neckC: "#6a8fb0", hy: 104, hk: 0.8, by: 240, legs: "long", wing: "#6a5a48", beak: "cone", beakC: "#4a4a50", tail: "short", tailC: "#6a5a48", legC: "#8a7a68" })),
+  kookaburra: e("Kookaburra", "forest", "shake", B("#7a5b3e", { belly: "#f1e6d4", head: "#f1e6d4", beak: "hook", beakC: "#4a4a50", wing: "#4a76a8", tail: "short", tailC: "#4a76a8", legC: "#8a7a68" })),
+  toucan: e("Toucan", "jungle", "bob", B("#23242e", { belly: "#23242e", face: "#fff3c4", beak: "toucan", beakC: "#ff8c1a", stripe: "#f6d33c", wing: "#1a1b24", tail: "short", tailC: "#1a1b24", legC: "#6a8fb0" })),
+  flamingo: e("Flamingo", "pond", "sway", B("#ff8fa8", { belly: "#ffb0c0", wing: "#ff6f91", neckC: "#ff8fa8", curve: true, by: 232, hy: 92, hk: 0.72, legs: "long", beak: "hook", beakC: "#ffd6d6", legC: "#ff7a98", tail: "short", tailC: "#ff6f91" })),
+  swan: e("Swan", "pond", "sway", B("#ffffff", { belly: "#f4f4f6", curve: true, hy: 104, hk: 0.85, by: 292, neckC: "#ffffff", beak: "cone", beakC: "#f59e0b", wing: "#f0f0f2", tail: "short", tailC: "#f0f0f2", legC: "#555" })),
+  crane: e("Crane", "pond", "sway", B("#d8dde6", { belly: "#eef1f6", head: "#ffffff", neckC: "#ffffff", hy: 92, hk: 0.72, by: 232, legs: "long", beak: "long", beakC: "#d9b36a", wing: "#b7bfcc", tail: "short", tailC: "#b7bfcc", legC: "#444", crest: "comb", crestC: "#d6342b" })),
+  heron: e("Heron", "pond", "bob", B("#8aa0b8", { belly: "#e8eef5", head: "#ffffff", neckC: "#e8eef5", hy: 92, hk: 0.72, by: 232, legs: "long", beak: "long", beakC: "#e8b04a", wing: "#6f86a0", tail: "short", tailC: "#6f86a0", legC: "#c9a03a", crest: "tuft", crestC: "#2a2f3a" })),
+  stork: e("Stork", "pond", "bob", B("#ffffff", { belly: "#ffffff", wing: "#23242e", neckC: "#ffffff", hy: 92, hk: 0.74, by: 232, legs: "long", beak: "long", beakC: "#d6342b", tail: "short", tailC: "#23242e", legC: "#d6342b" })),
+  pheasant: e("Pheasant", "forest", "hop", B("#b9692f", { belly: "#d98e3f", head: "#1f6f5e", cheek: "#d6342b", beak: "cone", beakC: "#d9d4a0", wing: "#8d4a1f", tail: "long", tailC: "#a8672f", legC: "#a58f6a" })),
+  quail: e("Quail", "forest", "hop", B("#a98a68", { belly: "#e0cdb0", crest: "tuft", crestC: "#3a2a1e", beak: "cone", beakC: "#3a2a1e", wing: "#8a6c4a", tail: "short", tailC: "#8a6c4a", legC: "#a58f6a" })),
+  loon: e("Loon", "pond", "sway", B("#23242e", { belly: "#ffffff", head: "#16302e", beak: "long", beakC: "#2a2a2a", eyeC: "#d6342b", wing: "#1a1b24", tail: "short", tailC: "#1a1b24", legC: "#3a3a40" })),
+  kiwi: e("Kiwi", "forest", "bob", B("#8a6a4a", { belly: "#a58763", beak: "long", beakC: "#d9c2a0", wing: "#7a5a3a", tail: "short", tailC: "#7a5a3a", legC: "#caa27a" })),
+  hummingbird: e("Hummingbird", "garden", "buzz", B("#2fa36b", { belly: "#e8f5e9", cheek: "#d6342b", beak: "long", beakC: "#2a2a2a", wing: "#9ad7c0", tail: "fan", tailC: "#1f7a50", legC: "#4a4a4a" })),
+  wren: e("Wren", "garden", "shake", B("#a2744a", { belly: "#e0c5a5", beak: "cone", beakC: "#6a4a2a", wing: "#8a5f38", tail: "short", tailC: "#8a5f38", legC: "#c9a07a" })),
+  starling: e("Starling", "garden", "bob", B("#2b2f45", { belly: "#3a3f5a", beak: "cone", beakC: "#f2c21f", wing: "#1f2336", tail: "short", tailC: "#1f2336", legC: "#c9786a" })),
+  skylark: e("Skylark", "sky", "bob", B("#a1805a", { belly: "#e9dcc8", crest: "tuft", crestC: "#a1805a", beak: "cone", beakC: "#8a6a3a", wing: "#86683f", tail: "short", tailC: "#86683f", legC: "#d9b08a" })),
+  swallow: e("Swallow", "sky", "flap", B("#2b3f7a", { belly: "#f7e1c0", face: "#c0452f", beak: "cone", beakC: "#2a2a30", wing: "#22336a", tail: "long", tailC: "#2b3f7a", legC: "#4a4a4a" })),
+  greattit: e("Great tit", "garden", "hop", B("#8fa84a", { belly: "#f6d84a", head: "#1f1f27", face: "#ffffff", beak: "cone", beakC: "#2a2a30", wing: "#5a7a9a", tail: "short", tailC: "#5a7a9a", legC: "#4a4a50" })),
+  chaffinch: e("Chaffinch", "garden", "hop", B("#c76f5e", { belly: "#e9b5a0", head: "#8a9db8", beak: "cone", beakC: "#c9b8a8", wing: "#6a5a4a", tail: "short", tailC: "#6a5a4a", legC: "#b89a8a" })),
+  cardinal: e("Cardinal", "forest", "bob", B("#d6342b", { belly: "#e8503f", crest: "tuft", crestC: "#d6342b", face: "#2a2a2a", beak: "cone", beakC: "#ff9f43", wing: "#b92a22", tail: "fan", tailC: "#b92a22", legC: "#8a6a5a" })),
+  mockingbird: e("Mockingbird", "garden", "bob", B("#8f949c", { belly: "#e8eaee", beak: "cone", beakC: "#3a3a3a", wing: "#6b7078", tail: "fan", tailC: "#6b7078", legC: "#4a4a4a" })),
+  vulture: e("Vulture", "desert", "nod", B("#4a3a2e", { belly: "#5a4a3c", head: "#d9a6a0", neckC: "#d9a6a0", hy: 132, by: 284, beak: "hook", beakC: "#e8d9a0", wing: "#2e231a", tail: "short", tailC: "#2e231a", legC: "#d9a6a0" })),
+  lapwing: e("Lapwing", "garden", "bob", B("#2f5a4a", { belly: "#ffffff", head: "#1f1f27", face: "#ffffff", crest: "tuft", crestC: "#1f1f27", beak: "cone", beakC: "#3a3a3a", wing: "#23463a", tail: "short", tailC: "#23463a", legC: "#c9786a" })),
+
+  barredowl: e("Barred owl", "night", "sway", B("#7a6048", { belly: "#e3d3b8", face: "#cdbb9a", owl: true, beak: "cone", beakC: "#e0b84a", eyeC: "#2a1f18", wing: "#5f4a36", tail: "short", tailC: "#5f4a36", legC: "#d9b66a" })),
+  horned: e("Great horned owl", "night", "sway", B("#8a7058", { belly: "#d6c3a5", face: "#c9a574", owl: true, crest: "tufts", crestC: "#6a5038", beak: "cone", beakC: "#3a3a3a", eyeC: "#f2c030", wing: "#6a5038", tail: "short", tailC: "#6a5038", legC: "#d9b66a" })),
+  chickadee: e("Chickadee", "forest", "hop", B("#a0a4a8", { belly: "#f3ead8", head: "#1f1f27", face: "#ffffff", beak: "cone", beakC: "#2a2a30", wing: "#7e8288", tail: "short", tailC: "#7e8288", legC: "#4a4a50" })),
+  osprey: e("Osprey", "sky", "flap", B("#5b4636", { belly: "#ffffff", head: "#ffffff", beak: "hook", beakC: "#2a2a30", wing: "#3d2e22", tail: "short", tailC: "#f0f0f0", legC: "#aab4be" })),
+
+  /* ------------------------------------------------- frogs & reptiles */
+  peeper: e("Spring peeper", "pond", "puff", { t: "f", body: "#b98d5a", belly: "#f3e6c8", spots: "#6a4a2a" }),
+  frog: e("Frog", "pond", "puff", { t: "f", body: "#6aa84f", spots: "#3d6b2f" }),
+  bullfrog: e("Bullfrog", "pond", "puff", { t: "f", body: "#5b8a3a", belly: "#e8e6a8", spots: "#3d5c26" }),
+  treefrog: e("Tree frog", "jungle", "puff", { t: "f", body: "#6fe05a", belly: "#f2f7c0", throat: "#d8f5a0" }),
+  toad: e("Toad", "garden", "puff", { t: "f", body: "#a3855f", spots: "#7a5f3d", belly: "#d9c9a5", toad: true, throat: "#e8c09a" }),
+  crocodile: e("Crocodile", "pond", "shake", { t: "c", body: "#6b8e3a" }),
+  alligator: e("Alligator", "pond", "shake", { t: "c", body: "#4d6b3a", wide: true }),
+  rattlesnake: e("Rattlesnake", "desert", "wiggle", { t: "s", body: "#c9a867", pat: "#6b4a2a", rattle: true }),
+  snake: e("Snake", "jungle", "wiggle", { t: "s", body: "#5fbf5a", pat: "#2f8f3a" }),
+
+  /* ---------------------------------------------------------- insects */
+  honeybee: e("Honey bee", "garden", "buzz", I("bee", "#f6c21c", { stripe: "#2a2420", head: "#3a2a20" })),
+  bumblebee: e("Bumblebee", "garden", "buzz", I("bee", "#f0a21a", { stripe: "#2a2420", head: "#2a2420", wing: "#dfe8f7" })),
+  cricket: e("Cricket", "garden", "buzz", I("cricket", "#7a5a2a", { wing: "#c9a85a" })),
+  katydid: e("Katydid", "garden", "buzz", I("cricket", "#7bd04a", { wing: "#a6e066" })),
+  grasshopper: e("Grasshopper", "garden", "buzz", I("hopper", "#8fc93a", { stripe: "#5a8a1f", wing: "#d4ee8a" })),
+  cicada: e("Cicada", "forest", "buzz", I("cicada", "#2a3a2a", { head: "#3f6f3a", eye: "#c0392b", wing: "#d8f0ea" })),
+  mosquito: e("Mosquito", "pond", "buzz", I("mosq", "#8a8a92", { stripe: "#e8e8ec", eye: "#3a3a3a" })),
+  housefly: e("Fly", "garden", "buzz", I("fly", "#4a4a55", { head: "#3a3a44", eye: "#c0392b" })),
+};
